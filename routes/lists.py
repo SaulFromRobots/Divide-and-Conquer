@@ -124,29 +124,38 @@ def lists_id_items_id(list_id, item_id):
 			return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items/<int:item_id>", methods=["PATCH"])
-@ensure_args(["text","assignee","state"]) # TODO: client does not need to send all values. check each and only operate on ones that are sent.
 def lists_id_items_id_patch(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
+	the_list = lists.list_get(list_id)
 
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value not in the_list["Owners"] + the_list["Collaborators"]:
+		return "User does not have access to the requested list", 403
 	else:
-		the_list = lists.list_get(list_id)
-		if the_list is None:
-			return "Nonexistant list", 404
-		if value in the_list["Owners"] + the_list["Collaborators"]:
-			assignee = int(request.form["assignee"])
-			if assignee is None or assignee in the_list["Owners"] + the_list["Collaborators"]:
-				try:
-					state = items.STATES(int(request.form["state"]))
-				except ValueError:
-					return "Invalid state", 400
-				return jsonify(success=True) if items.item_update(list_id, item_id, request.form["text"], assignee, state) else ("Nonexistant item", 404)
-			else:
-				return "Assignee does not have access to the requested list", 403
+		updated_values = {}
+
+		assignee = request.form.get("assignee")
+		if assignee is not None and assignee not in the_list["Owners"] + the_list["Collaborators"]:
+			return "Assignee does not have access to the requested list", 403
 		else:
-			return "User does not have access to the requested list", 403
+			updated_values["assignee"] = int(assignee)
+
+		state = request.form.get("state")
+		if state:
+			try:
+				updated_values["state"] = items.STATES(int(state))
+			except ValueError:
+				return "Invalid state", 400
+
+		text = request.form.get("text")
+		if text:
+			updated_values["text"] = text
+
+		return jsonify(success=True) if items.item_update(list_id, item_id, **updated_values) else ("Nonexistant item", 404)
 
 @bp.route("/<int:list_id>/items/<int:item_id>", methods=["DELETE"])
 def lists_id_items_id_delete(list_id, item_id):
