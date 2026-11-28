@@ -32,9 +32,26 @@ def list_get(list_id):
 	"""Return one list as a dict, or None if there is no list with that ID.
 
 	The dict has the keys ID, Name, Owners, and Collaborators, like the Lists
-	table in our spec. Owners and Collaborators are lists of user IDs.
+	table in our spec. Owners and Collaborators are lists of user IDs, sorted.
+	Each member is in only one of them, because each member has one role
+	(team decision, Nov 28): an owner is under Owners only.
 	"""
-	raise NotImplementedError
+	cursor = get_db().cursor(dictionary=True)
+	cursor.execute("SELECT ID, Name FROM Lists WHERE ID = %s", (list_id,))
+	the_list = cursor.fetchone()
+	if the_list is None:
+		return None
+	# CAST gives the role's number (1 or 2), which ROLES() turns back into
+	# ROLES.Owner or ROLES.Colab.
+	cursor.execute(
+		"SELECT UserID, CAST(Role AS UNSIGNED) AS Role FROM ListMembers"
+		" WHERE ListID = %s ORDER BY UserID",
+		(list_id,),
+	)
+	members = cursor.fetchall()
+	the_list["Owners"] = [m["UserID"] for m in members if ROLES(m["Role"]) == ROLES.Owner]
+	the_list["Collaborators"] = [m["UserID"] for m in members if ROLES(m["Role"]) == ROLES.Colab]
+	return the_list
 
 
 def list_create(user_id, name):
@@ -68,7 +85,13 @@ def list_rename(list_id, name):
 
 	Returns True, or False if there is no list with that ID.
 	"""
-	raise NotImplementedError
+	db = get_db()
+	cursor = db.cursor()
+	cursor.execute("UPDATE Lists SET Name = %s WHERE ID = %s", (name, list_id))
+	# The FOUND_ROWS flag in db.py makes this 1 even when the name is the same.
+	found = cursor.rowcount
+	db.commit()
+	return found == 1
 
 
 def list_delete(list_id):

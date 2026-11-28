@@ -7,6 +7,7 @@ server crashed when two requests used it at the same time.
 """
 import mysql.connector
 from flask import current_app, g
+from mysql.connector.constants import ClientFlag
 
 # The schema version this code expects. Raise it together with schema.sql.
 SCHEMA_VERSION = 2
@@ -15,7 +16,13 @@ SCHEMA_VERSION = 2
 def get_db():
 	"""Return this request's connection, opening it on first use."""
 	if "db" not in g:
-		g.db = mysql.connector.connect(**current_app.config["DATABASE"])
+		# FOUND_ROWS makes cursor.rowcount count the rows an UPDATE found, not
+		# only the rows it changed. Without it, renaming a list to the name it
+		# already has would look like "no such list" (CS174-11, slide 38).
+		g.db = mysql.connector.connect(
+			**current_app.config["DATABASE"],
+			client_flags=[ClientFlag.FOUND_ROWS],
+		)
 	return g.db
 
 

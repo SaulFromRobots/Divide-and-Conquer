@@ -101,3 +101,51 @@ def test_list_delete_removes_the_list_its_tasks_and_members(app, query):
 def test_list_delete_of_a_missing_list_is_false(app, query):
 	with app.app_context():
 		assert lists.list_delete(999) is False
+
+
+def test_list_get_of_a_missing_list_is_none(app):
+	with app.app_context():
+		assert lists.list_get(999) is None
+
+
+def test_list_get_puts_each_member_under_one_role(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	beezy = add_user(query, "Beezy")
+	anahi = add_user(query, "Anahi")
+	with app.app_context():
+		list_id = lists.list_create(henry, "Groceries")
+	add_member(query, list_id, saul, "Owner")
+	add_member(query, list_id, anahi)
+	add_member(query, list_id, beezy)
+	with app.app_context():
+		# Owners are only under Owners, and both lists are sorted by user ID.
+		assert lists.list_get(list_id) == {
+			"ID": list_id,
+			"Name": "Groceries",
+			"Owners": [henry, saul],
+			"Collaborators": [beezy, anahi],
+		}
+
+
+def test_list_rename_changes_only_that_list(app, query):
+	henry = add_user(query, "Henry")
+	with app.app_context():
+		groceries = lists.list_create(henry, "Groceries")
+		other = lists.list_create(henry, "Other list")
+		assert lists.list_rename(groceries, "Food") is True
+	assert query("SELECT Name FROM Lists WHERE ID = %s", (groceries,)) == [("Food",)]
+	assert query("SELECT Name FROM Lists WHERE ID = %s", (other,)) == [("Other list",)]
+
+
+def test_list_rename_to_the_same_name_is_still_true(app, query):
+	# Without the FOUND_ROWS flag in db.py, MySQL counts 0 changed rows here.
+	henry = add_user(query, "Henry")
+	with app.app_context():
+		list_id = lists.list_create(henry, "Groceries")
+		assert lists.list_rename(list_id, "Groceries") is True
+
+
+def test_list_rename_of_a_missing_list_is_false(app):
+	with app.app_context():
+		assert lists.list_rename(999, "Food") is False
