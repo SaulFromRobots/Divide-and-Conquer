@@ -1,10 +1,13 @@
 """List queries for routes/lists.py.
 
-Stubs for now: the real code comes in Phase 3, after schema version 2,
-and the names and inputs below won't change. Every function returns plain
-Python data, and the route decides the HTTP status code. The routes check
-access first, with members.member_role(), before they call these.
+Phase 3 replaces the stubs with real queries, one function at a time. A
+function that still raises NotImplementedError is a stub, and the names and
+inputs below won't change. Every function returns plain Python data, and the
+route decides the HTTP status code. The routes check access first, with
+members.member_role(), before they call these.
 """
+from db import get_db
+from models.members import ROLES
 
 
 def lists_of_user(user_id):
@@ -29,9 +32,26 @@ def list_create(user_id, name):
 	"""Create a list called name, with the user as its owner.
 
 	Returns the new list's ID. The list and its owner are saved together in
-	one transaction: if one fails, neither is saved.
+	one transaction: if one fails, neither is saved (CS174-11, slide 41).
 	"""
-	raise NotImplementedError
+	db = get_db()
+	cursor = db.cursor()
+	try:
+		cursor.execute("INSERT INTO Lists (Name) VALUES (%s)", (name,))
+		list_id = cursor.lastrowid
+		# ROLES.Owner.value is 1, and MySQL saves 1 as 'Owner', because the
+		# numbers match the order of the Role enum in schema.sql.
+		cursor.execute(
+			"INSERT INTO ListMembers (ListID, UserID, Role) VALUES (%s, %s, %s)",
+			(list_id, user_id, ROLES.Owner.value),
+		)
+		db.commit()
+	except Exception:
+		# Undo the first INSERT too, so a list never exists without an owner.
+		# Then raise the same error again, so the route still sees it.
+		db.rollback()
+		raise
+	return list_id
 
 
 def list_rename(list_id, name):
