@@ -16,7 +16,16 @@ def lists_of_user(user_id):
 	Returns a list of dicts with the keys ID and Name, sorted by ID, for
 	example [{"ID": 3, "Name": "Groceries"}]. A user with no lists gets [].
 	"""
-	raise NotImplementedError
+	# A dictionary cursor returns each row as a dict with the column names.
+	cursor = get_db().cursor(dictionary=True)
+	cursor.execute(
+		"SELECT Lists.ID, Lists.Name FROM Lists"
+		" JOIN ListMembers ON ListMembers.ListID = Lists.ID"
+		" WHERE ListMembers.UserID = %s"
+		" ORDER BY Lists.ID",
+		(user_id,),
+	)
+	return cursor.fetchall()
 
 
 def list_get(list_id):
@@ -67,4 +76,11 @@ def list_delete(list_id):
 
 	Returns True, or False if there is no list with that ID.
 	"""
-	raise NotImplementedError
+	db = get_db()
+	cursor = db.cursor()
+	# ON DELETE CASCADE in schema.sql deletes the list's tasks and members too,
+	# in the same statement, so they go together or not at all.
+	cursor.execute("DELETE FROM Lists WHERE ID = %s", (list_id,))
+	deleted = cursor.rowcount
+	db.commit()
+	return deleted == 1

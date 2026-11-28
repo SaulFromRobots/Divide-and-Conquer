@@ -18,6 +18,16 @@ def add_user(query, name):
 	return query("SELECT ID FROM Users WHERE Name = %s", (name,))[0][0]
 
 
+def add_member(query, list_id, user_id, role="Colab"):
+	query("INSERT INTO ListMembers (ListID, UserID, Role) VALUES (%s, %s, %s)",
+		(list_id, user_id, role))
+
+
+def add_task(query, list_id, text="Buy milk", order=0):
+	query("INSERT INTO Items (ListID, Text, OrderPlacement) VALUES (%s, %s, %s)",
+		(list_id, text, order))
+
+
 def test_list_create_saves_the_list_and_its_owner(app, query):
 	henry = add_user(query, "Henry")
 	with app.app_context():
@@ -47,3 +57,47 @@ def test_list_create_saves_quotes_and_sql_as_plain_text(app, query):
 	with app.app_context():
 		list_id = lists.list_create(henry, tricky)
 	assert query("SELECT Name FROM Lists WHERE ID = %s", (list_id,)) == [(tricky,)]
+
+
+def test_lists_of_user_with_no_lists_is_empty(app, query):
+	henry = add_user(query, "Henry")
+	with app.app_context():
+		assert lists.lists_of_user(henry) == []
+
+
+def test_lists_of_user_shows_owned_and_shared_lists_in_order(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	with app.app_context():
+		groceries = lists.list_create(henry, "Groceries")
+		trip = lists.list_create(saul, "Trip")
+		lists.list_create(saul, "Saul's own list")
+	# Henry is a collaborator on Saul's trip, but not on Saul's own list.
+	add_member(query, trip, henry)
+	with app.app_context():
+		assert lists.lists_of_user(henry) == [
+			{"ID": groceries, "Name": "Groceries"},
+			{"ID": trip, "Name": "Trip"},
+		]
+
+
+def test_list_delete_removes_the_list_its_tasks_and_members(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	with app.app_context():
+		groceries = lists.list_create(henry, "Groceries")
+		other = lists.list_create(henry, "Other list")
+	add_member(query, groceries, saul)
+	add_task(query, groceries)
+	with app.app_context():
+		assert lists.list_delete(groceries) is True
+	# Only that list is gone, with its tasks and members. The users stay.
+	assert query("SELECT ID FROM Lists") == [(other,)]
+	assert query("SELECT COUNT(*) FROM ListMembers WHERE ListID = %s", (groceries,))[0][0] == 0
+	assert query("SELECT COUNT(*) FROM Items")[0][0] == 0
+	assert query("SELECT COUNT(*) FROM Users")[0][0] == 2
+
+
+def test_list_delete_of_a_missing_list_is_false(app, query):
+	with app.app_context():
+		assert lists.list_delete(999) is False
