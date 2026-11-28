@@ -1,9 +1,9 @@
 """The /lists/... routes."""
 
-from __init__ import ensure_args
 from flask import Blueprint, jsonify, request
 
 from models import items, lists, members, users
+from routes import ensure_args
 
 bp = Blueprint("lists", __name__)
 
@@ -28,237 +28,235 @@ def lists_new():
 	if not worked:
 		return value, 401
 	else:
-		jsonify(lists.list_create(value, "New list"))
+		return jsonify(lists.list_create(value, "New list"))
 
 @bp.route("/<int:list_id>", methods=["GET"])
-def lists_id():
+def lists_id(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
+	the_list = lists.list_get(list_id)
 
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] + the_list["Collaborators"]:
+		return the_list
 	else:
-		the_list = lists.list_get(request.args.get("list_id"))
-		if the_list is None:
-			return "Nonexistant list", 400
-		elif value in the_list["Owners"] ++ the_list["Collaborators"]:
-			return the_list
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>", methods=["DELETE"])
-def lists_id_delete():
+def lists_id_delete(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"]:
+		return jsonify(success=True) if lists.list_delete(list_id) else ("Nonexistant list", 404)
 	else:
-		if value in the_list["Owners"]:
-			return 200 if lists.list_delete(list_id) else (400, "Nonexistant list")
-		else:
-			return "User is not Owner of the requested list", 403
+		return "User is not Owner of the requested list", 403
 
 @bp.route("/<int:list_id>/rename", methods=["POST"])
 @ensure_args(["name"])
-def lists_id_rename():
+def lists_id_rename(list_id ):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] + the_list["Collaborators"]:
+		return jsonify(success=True) if lists.list_rename(list_id, request.form["name"]) else (404, "Nonexistant list")
 	else:
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
-			return 200 if lists.list_rename(list_id, request.form["name"]) else (400, "Nonexistant list")
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items", methods=["GET"])
-def lists_id_items():
+def lists_id_items(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] + the_list["Collaborators"]:
+		return items.items_of_list(list_id)
 	else:
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
-			return items.items_of_list(list_id)
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items/new", methods=["POST"])
-def lists_id_items_new():
+def lists_id_items_new(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] + the_list["Collaborators"]:
+		return jsonify(items.item_create(list_id, ""))
 	else:
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
-			return jsonify(items.item_create(list_id, ""))
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items/<int:item_id>", methods=["GET"])
-def lists_id_items_id():
+def lists_id_items_id(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
-	item_id = request.args.get("item_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
 	else:
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
+		if value in the_list["Owners"] + the_list["Collaborators"]:
 			the_item = items.item_get(list_id, item_id)
-			return the_item if the_item is not None else ("Nonexistant item", 400)
+			return the_item if the_item is not None else ("Nonexistant item", 404)
 		else:
 			return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items/<int:item_id>", methods=["PATCH"])
 @ensure_args(["text","assignee","state"]) # TODO: client does not need to send all values. check each and only operate on ones that are sent.
-def lists_id_items_id_patch():
+def lists_id_items_id_patch(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
 
-	list_id = request.args.get("list_id")
-	item_id = request.args.get("item_id")
 	if not worked:
 		return value, 401
 	else:
 		the_list = lists.list_get(list_id)
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
-			assignee = request.form["assignee"]
-			if assignee is None or assignee in the_list["Owners"] ++ the_list["Collaborators"]:
+		if the_list is None:
+			return "Nonexistant list", 404
+		if value in the_list["Owners"] + the_list["Collaborators"]:
+			assignee = int(request.form["assignee"])
+			if assignee is None or assignee in the_list["Owners"] + the_list["Collaborators"]:
 				try:
 					state = items.STATES(int(request.form["state"]))
 				except ValueError:
 					return "Invalid state", 400
-				return 200 if items.item_update(list_id, item_id, request.form["text"], assignee, state) else (400, "Nonexistant item")
+				return jsonify(success=True) if items.item_update(list_id, item_id, request.form["text"], assignee, state) else ("Nonexistant item", 404)
 			else:
 				return "Assignee does not have access to the requested list", 403
 		else:
 			return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/items/<int:item_id>", methods=["DELETE"])
-def lists_id_items_id_delete():
+def lists_id_items_id_delete(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
-	item_id = request.args.get("item_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] or value == items.item_get(list_id, item_id)["Assignee"]:
+		return jsonify(success=True) if items.item_delete(list_id, item_id) else ("Nonexistant item", 404)
 	else:
-		if value in the_list["Owners"] or value == items.item_get(list_id, item_id)["Assignee"]:
-			return 200 if items.item_delete(list_id, item_id) else (400, "Nonexistant item")
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/members", methods=["GET"])
-def lists_id_members():
+def lists_id_members(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"] + the_list["Collaborators"]:
+		return members.members_of_list(list_id)
 	else:
-		if value in the_list["Owners"] ++ the_list["Collaborators"]:
-			return members.members_of_list(list_id)
-		else:
-			return "User does not have access to the requested list", 403
+		return "User does not have access to the requested list", 403
 
 @bp.route("/<int:list_id>/members/add", methods=["POST"])
 @ensure_args(["username"])
-def lists_id_members_add():
+def lists_id_members_add(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
+	the_list = lists.list_get(list_id)
 
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"]:
+		match members.member_add(list_id, request.form["username"]):
+			case "added": return jsonify(success=True)
+			case "no_such_user": return "Nonexistant user", 404
+			case "already_member": return "User is already a member of the list", 400
 	else:
-		list_id = request.args.get("list_id")
-		the_list = lists.list_get(list_id)
-		if value in the_list["Owners"]:
-			match members.member_add(list_id, request.form["username"]):
-				case "added": return 200
-				case "no_such_user": return "Nonexistant user", 400
-				case "already_member": return "User is already a member of the list", 400
-		else:
-			return "User is not Owner of the requested list", 403
+		return "User is not Owner of the requested list", 403
 
 @bp.route("/<int:list_id>/members/addOwner", methods=["POST"])
 @ensure_args(["username"])
-def lists_id_members_addOwner():
+def lists_id_members_addOwner(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
 
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
 	promoted_username = request.form["username"]
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"]:
+		match members.member_set_role(list_id, promoted_username, members.ROLES.Owner):
+			case "changed" | "last_owner": return jsonify(success=True)
+			case "no_such_user": return "Nonexistant user", 400
+			case "not_member":
+				match members.member_add(list_id, request.form["username"]):
+					case "added": return jsonify(success=True)
+					case "no_such_user": return "Nonexistant user", 400
+					case "already_member": return "THIS SHOULD NEVER HAPPEN", 500
 	else:
-		if value in the_list["Owners"]:
-			match members.member_set_role(list_id, promoted_username, members.ROLES.Owner):
-				case "changed" | "last_owner": return 200
-				case "no_such_user": return "Nonexistant user", 400
-				case "not_member":
-					match members.member_add(list_id, request.form["username"]):
-						case "added": return 200
-						case "no_such_user": return "Nonexistant user", 400
-						case "already_member": return "THIS SHOULD NEVER HAPPEN", 500
-		else:
-			return "User is not Owner of the requested list", 403
+		return "User is not Owner of the requested list", 403
 
 @bp.route("/<int:list_id>/members/remove", methods=["POST"])
 @ensure_args(["username"])
-def lists_id_members_remove():
+def lists_id_members_remove(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
 	removed_username = request.form["username"]
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"]:
+		match members.member_remove(list_id, removed_username):
+			case "removed": return jsonify(success=True)
+			case "no_such_user" | "not_member": return "User is not a member of the list", 400
+			case "last_owner": return "That's the last owner of the list", 400
 	else:
-		if value in the_list["Owners"]:
-			match members.member_remove(list_id, removed_username):
-				case "removed": return 200
-				case "no_such_user" | "not_member": return "User is not a member of the list", 400
-				case "last_owner": return "That's the last owner of the list", 400
-		else:
-			return "User is not Owner of the requested list", 403
+		return "User is not Owner of the requested list", 403
 
 @bp.route("/<int:list_id>/members/removeOwner", methods=["POST"])
 @ensure_args(["username"])
-def lists_id_members_removeOwner():
+def lists_id_members_removeOwner(list_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-
-	list_id = request.args.get("list_id")
 	the_list = lists.list_get(list_id)
 	demoted_username = request.form["username"]
+
 	if not worked:
 		return value, 401
+	elif the_list is None:
+		return "Nonexistant list", 404
+	elif value in the_list["Owners"]:
+		match members.member_set_role(list_id, demoted_username, members.ROLES.Colab):
+			case "changed": return jsonify(success=True)
+			case "not_member" | "no_such_user": return "User is not a member of the list", 400
+			case "last_owner": return "That's the last owner of the list", 400
 	else:
-		if value in the_list["Owners"]:
-			match members.member_set_role(list_id, demoted_username, members.ROLES.Colab):
-				case "changed": return 200
-				case "not_member" | "no_such_user": return "User is not a member of the list", 400
-				case "last_owner": return "That's the last owner of the list", 400
-		else:
-			return "User is not Owner of the requested list", 403
+		return "User is not Owner of the requested list", 403
