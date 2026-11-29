@@ -1,8 +1,9 @@
 """List member queries for routes/members.py and the access checks.
 
-Stubs for now: the real code comes in Phase 3, after schema version 2,
-and the names and inputs below won't change. Every function returns plain
-Python data, and the route decides the HTTP status code.
+Phase 3 replaces the stubs with real queries, one function at a time. A
+function that still raises NotImplementedError is a stub, and the names and
+inputs below won't change. Every function returns plain Python data, and the
+route decides the HTTP status code.
 
 A member has one of two roles, ROLES.Owner or ROLES.Colab (collaborator).
 The functions take and return these ROLES members, not the words. In the
@@ -10,6 +11,8 @@ database, the role is the Role column of ListMembers. A list always keeps
 at least one owner.
 """
 from enum import Enum
+
+from db import get_db
 
 # The numbers match the order of the Role enum in schema.sql.
 ROLES = Enum("Role", [("Owner",1), ("Colab",2)])
@@ -21,7 +24,18 @@ def member_role(list_id, user_id):
 	route checks this first (directly, or through the list-member check in
 	security.py), to decide whether the logged-in user may go on.
 	"""
-	raise NotImplementedError
+	cursor = get_db().cursor(dictionary=True)
+	# Both IDs are in the WHERE, so a member of one list gets None for another
+	# list (CS174-22, slide 7). CAST gives the role's number, 1 or 2.
+	cursor.execute(
+		"SELECT CAST(Role AS UNSIGNED) AS Role FROM ListMembers"
+		" WHERE ListID = %s AND UserID = %s",
+		(list_id, user_id),
+	)
+	row = cursor.fetchone()
+	if row is None:
+		return None
+	return ROLES(row["Role"])
 
 
 def members_of_list(list_id):
