@@ -1,4 +1,5 @@
 """Everything in the team plan's "Already built" table must still work after the split."""
+from models import users
 
 
 def sign_up(client, username="alice", email="alice@example.com"):
@@ -79,3 +80,28 @@ def test_session_expires_after_30_minutes(client, query):
 	log_in(client, "alice", password)
 	query("UPDATE Sessions SET LastUsed = NOW() - INTERVAL 31 MINUTE")
 	assert b"Logged in as" not in client.get("/").data
+
+
+def test_user_id_of_name_finds_the_user(app, client, query):
+	sign_up(client, "alice", "alice@example.com")
+	sign_up(client, "bob", "bob@example.com")
+	bob = query("SELECT ID FROM Users WHERE Name = %s", ("bob",))[0][0]
+	with app.app_context():
+		assert users.user_id_of_name("bob") == bob
+
+
+def test_user_id_of_name_ignores_case(app, client, query):
+	sign_up(client, "Saul", "saul@example.com")
+	saul = query("SELECT ID FROM Users WHERE Name = %s", ("Saul",))[0][0]
+	with app.app_context():
+		assert users.user_id_of_name("saul") == saul
+		assert users.user_id_of_name("SAUL") == saul
+
+
+def test_user_id_of_an_unknown_name_is_none(app, client):
+	# The second name is SQL on purpose. With %s it's only text (CS174-18,
+	# slide 42), so no user has that name.
+	sign_up(client)
+	with app.app_context():
+		assert users.user_id_of_name("nobody") is None
+		assert users.user_id_of_name("x' OR '1'='1") is None
