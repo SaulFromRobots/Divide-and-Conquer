@@ -139,7 +139,7 @@ def lists_id_items_id_patch(list_id, item_id):
 		assignee = request.form.get("assignee")
 		if assignee is None:
 			updated_values["assignee"] = None
-		elif members.member_role(list_id, int(assignee)) is not None:
+		elif members.member_role(list_id, int(assignee)) is None:
 			return "Assignee does not have access to the requested list", 403
 		else:
 			updated_values["assignee"] = the_item["Assignee"]

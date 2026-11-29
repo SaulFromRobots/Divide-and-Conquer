@@ -27,7 +27,7 @@ def create_app(test_config=None):
 	db.init_app(app)
 	app.register_blueprint(pages.bp)
 	app.register_blueprint(users.bp)
-	app.register_blueprint(lists.bp)
+	app.register_blueprint(lists.bp, url_prefix = "/lists")
 
 	# Stop now if the database doesn't match this code.
 	with app.app_context():
