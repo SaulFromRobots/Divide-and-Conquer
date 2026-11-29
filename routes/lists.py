@@ -7,9 +7,6 @@ from routes import ensure_args
 
 bp = Blueprint("lists", __name__)
 
-# TODO: use members.member_role(list_id, user_id) instead of concating two lists from the_list every time
-	# NOTE: member_role requires user_id while some of the methods that ought to use it only have `username`
-
 @bp.route("/", methods=["GET"])
 def lists_root():
 	token = request.cookies.get("token")
@@ -40,7 +37,7 @@ def lists_id(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return the_list
 	else:
 		return "User does not have access to the requested list", 403
@@ -55,7 +52,7 @@ def lists_id_delete(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner:
 		return jsonify(success=True) if lists.list_delete(list_id) else ("Nonexistant list", 404)
 	else:
 		return "User is not Owner of the requested list", 403
@@ -71,7 +68,7 @@ def lists_id_rename(list_id ):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return jsonify(success=True) if lists.list_rename(list_id, request.form["name"]) else ("Nonexistant list", 404)
 	else:
 		return "User does not have access to the requested list", 403
@@ -86,7 +83,7 @@ def lists_id_items(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return items.items_of_list(list_id)
 	else:
 		return "User does not have access to the requested list", 403
@@ -101,7 +98,7 @@ def lists_id_items_new(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return jsonify(items.item_create(list_id, ""))
 	else:
 		return "User does not have access to the requested list", 403
@@ -117,7 +114,7 @@ def lists_id_items_id(list_id, item_id):
 	elif the_list is None:
 		return "Nonexistant list", 404
 	else:
-		if value in the_list["Owners"] + the_list["Collaborators"]:
+		if members.member_role(list_id, value) is not None:
 			the_item = items.item_get(list_id, item_id)
 			return the_item if the_item is not None else ("Nonexistant item", 404)
 		else:
@@ -134,7 +131,7 @@ def lists_id_items_id_patch(list_id, item_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value not in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return "User does not have access to the requested list", 403
 	else:
 		updated_values = {}
@@ -142,7 +139,7 @@ def lists_id_items_id_patch(list_id, item_id):
 		assignee = request.form.get("assignee")
 		if assignee is None:
 			updated_values["assignee"] = None
-		elif int(assignee) not in the_list["Owners"] + the_list["Collaborators"]:
+		elif members.member_role(list_id, int(assignee)) is not None:
 			return "Assignee does not have access to the requested list", 403
 		else:
 			updated_values["assignee"] = the_item["Assignee"]
@@ -173,7 +170,7 @@ def lists_id_items_id_delete(list_id, item_id):
 		return "Nonexistant list", 404
 	elif the_item is None:
 		return "Nonexistant item", 404
-	elif value in the_list["Owners"] or value == the_item["Assignee"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner or value == the_item["Assignee"]:
 		return jsonify(success=True) if items.item_delete(list_id, item_id) else ("Nonexistant item", 404)
 	else:
 		return "User does not have access to the requested list", 403
@@ -188,7 +185,7 @@ def lists_id_members(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] + the_list["Collaborators"]:
+	elif members.member_role(list_id, value) is not None:
 		return members.members_of_list(list_id)
 	else:
 		return "User does not have access to the requested list", 403
@@ -204,7 +201,7 @@ def lists_id_members_add(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner:
 		match members.member_add(list_id, request.form["username"]):
 			case "added": return jsonify(success=True)
 			case "no_such_user": return "Nonexistant user", 404
@@ -224,7 +221,7 @@ def lists_id_members_addOwner(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner:
 		match members.member_set_role(list_id, promoted_username, members.ROLES.Owner):
 			case "changed" | "last_owner": return jsonify(success=True)
 			case "no_such_user": return "Nonexistant user", 400
@@ -248,7 +245,7 @@ def lists_id_members_remove(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner:
 		match members.member_remove(list_id, removed_username):
 			case "removed": return jsonify(success=True)
 			case "no_such_user" | "not_member": return "User is not a member of the list", 400
@@ -268,7 +265,7 @@ def lists_id_members_removeOwner(list_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"]:
+	elif members.member_role(list_id, value) == members.ROLES.Owner:
 		match members.member_set_role(list_id, demoted_username, members.ROLES.Colab):
 			case "changed": return jsonify(success=True)
 			case "not_member" | "no_such_user": return "User is not a member of the list", 400
