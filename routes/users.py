@@ -1,9 +1,9 @@
 """The /user/... and /users/... routes, moved from router.py without changing behavior."""
 
-from __init__ import ensure_args
 from flask import Blueprint, make_response, redirect, request
 
 from models import users
+from routes import ensure_args
 
 bp = Blueprint("users", __name__)
 

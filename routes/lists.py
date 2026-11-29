@@ -72,7 +72,7 @@ def lists_id_rename(list_id ):
 	elif the_list is None:
 		return "Nonexistant list", 404
 	elif value in the_list["Owners"] + the_list["Collaborators"]:
-		return jsonify(success=True) if lists.list_rename(list_id, request.form["name"]) else (404, "Nonexistant list")
+		return jsonify(success=True) if lists.list_rename(list_id, request.form["name"]) else ("Nonexistant list", 404)
 	else:
 		return "User does not have access to the requested list", 403
 
@@ -128,6 +128,7 @@ def lists_id_items_id_patch(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
 	the_list = lists.list_get(list_id)
+	the_item = items.item_get(list_id, item_id)
 
 	if not worked:
 		return value, 401
@@ -139,10 +140,12 @@ def lists_id_items_id_patch(list_id, item_id):
 		updated_values = {}
 
 		assignee = request.form.get("assignee")
-		if assignee is not None and assignee not in the_list["Owners"] + the_list["Collaborators"]:
+		if assignee is None:
+			updated_values["assignee"] = None
+		elif int(assignee) not in the_list["Owners"] + the_list["Collaborators"]:
 			return "Assignee does not have access to the requested list", 403
 		else:
-			updated_values["assignee"] = int(assignee)
+			updated_values["assignee"] = the_item["Assignee"]
 
 		state = request.form.get("state")
 		if state:
@@ -150,10 +153,10 @@ def lists_id_items_id_patch(list_id, item_id):
 				updated_values["state"] = items.STATES(int(state))
 			except ValueError:
 				return "Invalid state", 400
+		else:
+			updated_values["state"] = the_item["State"]
 
-		text = request.form.get("text")
-		if text:
-			updated_values["text"] = text
+		updated_values["text"] = request.form.get("text", the_item["Text"])
 
 		return jsonify(success=True) if items.item_update(list_id, item_id, **updated_values) else ("Nonexistant item", 404)
 
@@ -162,12 +165,15 @@ def lists_id_items_id_delete(list_id, item_id):
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
 	the_list = lists.list_get(list_id)
+	the_item = items.item_get(list_id, item_id)
 
 	if not worked:
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif value in the_list["Owners"] or value == items.item_get(list_id, item_id)["Assignee"]:
+	elif the_item is None:
+		return "Nonexistant item", 404
+	elif value in the_list["Owners"] or value == the_item["Assignee"]:
 		return jsonify(success=True) if items.item_delete(list_id, item_id) else ("Nonexistant item", 404)
 	else:
 		return "User does not have access to the requested list", 403
@@ -223,7 +229,7 @@ def lists_id_members_addOwner(list_id):
 			case "changed" | "last_owner": return jsonify(success=True)
 			case "no_such_user": return "Nonexistant user", 400
 			case "not_member":
-				match members.member_add(list_id, request.form["username"]):
+				match members.member_add(list_id, request.form["username"], members.ROLES.Owner):
 					case "added": return jsonify(success=True)
 					case "no_such_user": return "Nonexistant user", 400
 					case "already_member": return "THIS SHOULD NEVER HAPPEN", 500
