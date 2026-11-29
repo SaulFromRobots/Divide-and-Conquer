@@ -6,7 +6,7 @@
 	in {
 		devShells.x86_64-linux.default = with pkgs; mkShell {
 			nativeBuildInputs = [
-				(python3.withPackages (py: with py; [ flask mysql-connector-python ipython pip ]))
+				(python3.withPackages (py: with py; [ flask mysql-connector-python pytest ipython pip ]))
 				dbeaver-bin
 			];
 		};
