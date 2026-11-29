@@ -131,7 +131,7 @@ def lists_id_items_id_patch(list_id, item_id):
 		return value, 401
 	elif the_list is None:
 		return "Nonexistant list", 404
-	elif members.member_role(list_id, value) is not None:
+	elif members.member_role(list_id, value) is None:
 		return "User does not have access to the requested list", 403
 	else:
 		updated_values = {}
