@@ -35,6 +35,17 @@ def user_of_token(token):
 	db.commit()
 	return resp
 
+# Return the ID of the user with this username, or None if there is no such user.
+# The match ignores case (and accents), because Users.Name uses the collation
+# utf8mb4_0900_ai_ci on purpose (design question 1): "saul" finds "Saul".
+def user_id_of_name(name):
+	cursor = get_db().cursor()
+	cursor.execute("SELECT ID FROM Users WHERE Name = %s", (name,))
+	row = cursor.fetchone()
+	if row is None:
+		return None
+	return row[0]
+
 # All further functions perform actions corresponding to API endpoints
 
 def user_login(username, password):
