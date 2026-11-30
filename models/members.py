@@ -108,7 +108,39 @@ def member_set_role(list_id, username, role):
 	Returns "changed", "no_such_user", "not_member", or "last_owner". With
 	"last_owner", nothing changed, because the list would have no owner left.
 	"""
-	raise NotImplementedError
+	user_id = users.user_id_of_name(username)
+	if user_id is None:
+		return "no_such_user"
+	db = get_db()
+	cursor = db.cursor(dictionary=True)
+	try:
+		# Read this list's members once. FOR UPDATE locks these rows until the
+		# commit or rollback, so two requests can't each take away one of the
+		# last two owners at the same time.
+		cursor.execute(
+			"SELECT UserID, CAST(Role AS UNSIGNED) AS Role FROM ListMembers"
+			" WHERE ListID = %s FOR UPDATE",
+			(list_id,),
+		)
+		roles = {row["UserID"]: ROLES(row["Role"]) for row in cursor.fetchall()}
+		owners = [member_id for member_id, its_role in roles.items() if its_role == ROLES.Owner]
+		# Each rollback ends the transaction, so the lock ends too.
+		if user_id not in roles:
+			db.rollback()
+			return "not_member"
+		if role == ROLES.Colab and owners == [user_id]:
+			db.rollback()
+			return "last_owner"
+		# Both IDs are in the WHERE, so only this list changes.
+		cursor.execute(
+			"UPDATE ListMembers SET Role = %s WHERE ListID = %s AND UserID = %s",
+			(role.value, list_id, user_id),
+		)
+		db.commit()
+	except Exception:
+		db.rollback()
+		raise
+	return "changed"
 
 
 def member_remove(list_id, username):
