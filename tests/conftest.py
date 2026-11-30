@@ -14,6 +14,8 @@ from app import create_app
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEST_DATABASE = "dac_test"
 
+# mysqld --initialize-insecure --datadir=/tmp/mysql-test
+# mysqld --datadir=/tmp/mysql-test --socket=/tmp/mysql-test.sock --pid-file=/tmp/mysql-test.pid --mysqlx=OFF
 
 def settings_for_tests():
 	"""Your auth.json settings, but pointed at dac_test."""

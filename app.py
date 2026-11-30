@@ -5,11 +5,13 @@ Run the development server from this folder with:
 """
 import json
 import os
+from enum import Enum
 
 from flask import Flask
+from flask.json.provider import DefaultJSONProvider
 
 import db
-from routes import pages, users
+from routes import lists, pages, users
 
 
 def create_app(test_config=None):
@@ -27,9 +29,16 @@ def create_app(test_config=None):
 	db.init_app(app)
 	app.register_blueprint(pages.bp)
 	app.register_blueprint(users.bp)
+	app.register_blueprint(lists.bp, url_prefix = "/lists")
 
 	# Stop now if the database doesn't match this code.
 	with app.app_context():
 		db.check_schema_version()
+
+	# Apply JSON enum serializer
+	class EnumJSONProvider(DefaultJSONProvider):
+		@staticmethod
+		def default(obj): return obj.value if isinstance(obj, Enum) else DefaultJSONProvider.default(obj)
+	app.json = EnumJSONProvider(app)
 
 	return app
