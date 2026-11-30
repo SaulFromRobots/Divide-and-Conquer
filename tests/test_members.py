@@ -3,6 +3,8 @@
 Each test calls a model function inside an app context, because get_db()
 needs the app. The helpers add rows directly with the query fixture.
 """
+import pytest
+
 from models import members
 from models.members import ROLES
 
@@ -209,3 +211,113 @@ def test_member_set_role_of_an_unknown_name_or_a_non_member(app, query):
 		assert members.member_set_role(list_id, "nobody", ROLES.Owner) == "no_such_user"
 		assert members.member_set_role(list_id, "Outsider", ROLES.Owner) == "not_member"
 	assert query("SELECT COUNT(*) FROM ListMembers")[0][0] == 0
+
+
+def add_task(query, list_id, text, assignee=None):
+	query("INSERT INTO Items (ListID, Text, Assignee, OrderPlacement) VALUES (%s, %s, %s, 1)",
+		(list_id, text, assignee))
+	return query("SELECT MAX(ID) FROM Items")[0][0]
+
+
+def test_member_remove_removes_a_collaborator_and_unassigns_their_tasks(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	groceries = add_list(query, "Groceries")
+	homework = add_list(query, "Homework")
+	add_member(query, groceries, henry, "Owner")
+	add_member(query, groceries, saul, "Colab")
+	add_member(query, homework, saul, "Owner")
+	milk = add_task(query, groceries, "Milk", saul)
+	eggs = add_task(query, groceries, "Eggs", henry)
+	essay = add_task(query, homework, "Essay", saul)
+	with app.app_context():
+		assert members.member_remove(groceries, "Saul") == "removed"
+	# Checked after the request, so these were committed.
+	assert query("SELECT ListID FROM ListMembers WHERE UserID = %s", (saul,)) == [(homework,)]
+	assert query("SELECT ID, Assignee FROM Items ORDER BY ID") == [
+		(milk, None),   # Saul's task in Groceries is unassigned, but still there.
+		(eggs, henry),  # Henry's task doesn't change.
+		(essay, saul),  # Saul's task in another list doesn't change.
+	]
+
+
+def test_member_remove_one_of_two_owners(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Owner")
+	with app.app_context():
+		assert members.member_remove(list_id, "saul") == "removed"
+		assert members.member_role(list_id, saul) is None
+		assert members.member_role(list_id, henry) == ROLES.Owner
+
+
+def test_member_remove_keeps_the_last_owner(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Colab")
+	milk = add_task(query, list_id, "Milk", henry)
+	with app.app_context():
+		assert members.member_remove(list_id, "Henry") == "last_owner"
+		assert members.member_role(list_id, henry) == ROLES.Owner
+	assert query("SELECT Assignee FROM Items WHERE ID = %s", (milk,)) == [(henry,)]
+
+
+def test_member_remove_of_an_unknown_name_or_a_non_member(app, query):
+	henry = add_user(query, "Henry")
+	add_user(query, "Outsider")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	with app.app_context():
+		assert members.member_remove(list_id, "nobody") == "no_such_user"
+		assert members.member_remove(list_id, "Outsider") == "not_member"
+	assert query("SELECT COUNT(*) FROM ListMembers")[0][0] == 1
+
+
+class FailingConnection:
+	"""Wraps this request's connection, so every DELETE fails on purpose."""
+
+	def __init__(self, real):
+		self.real = real
+
+	def cursor(self, **options):
+		return FailingCursor(self.real.cursor(**options))
+
+	def __getattr__(self, name):
+		return getattr(self.real, name)
+
+
+class FailingCursor:
+	def __init__(self, real):
+		self.real = real
+
+	def execute(self, sql, params=()):
+		if sql.startswith("DELETE"):
+			raise RuntimeError("DELETE failed on purpose")
+		return self.real.execute(sql, params)
+
+	def __getattr__(self, name):
+		return getattr(self.real, name)
+
+
+def test_member_remove_changes_nothing_if_the_delete_fails(app, query, monkeypatch):
+	# The UPDATE runs, then the DELETE fails. The rollback must undo the UPDATE
+	# too, so the task keeps its assignee (CS174-11, slide 41).
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Colab")
+	milk = add_task(query, list_id, "Milk", saul)
+	with app.app_context():
+		real = members.get_db()
+		monkeypatch.setattr(members, "get_db", lambda: FailingConnection(real))
+		with pytest.raises(RuntimeError):
+			members.member_remove(list_id, "Saul")
+		# Without a rollback, this commit would save the UPDATE.
+		real.commit()
+	assert query("SELECT Assignee FROM Items WHERE ID = %s", (milk,)) == [(saul,)]
+	assert query("SELECT COUNT(*) FROM ListMembers WHERE UserID = %s", (saul,)) == [(1,)]
