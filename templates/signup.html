@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign up · Divide and Conquer</title>
+</head>
+<body>
+    <main>
+        <h1>Sign up</h1>
+        <p id="message" class="message" role="alert" hidden></p>
+
+        <form id="signup-form">
+            <div>
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" autocomplete="username" maxlength="256" required>
+            </div>
+            <div>
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" autocomplete="email" required>
+            </div>
+            <button type="submit">Create account</button>
+        </form>
+
+        <section id="new-password" hidden>
+            <h2>Your account is ready</h2>
+            <p>This is your password. Save it now, because it won't be shown again.</p>
+            <p><code id="password-text"></code></p>
+            <button type="button" id="copy-password">Copy password</button>
+            <p><a href="/login">Go to log in</a></p>
+        </section>
+
+        <p id="login-link">Already have an account? <a href="/login">Log in</a></p>
+    </main>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/signup.js"></script>
+</body>
+</html>
