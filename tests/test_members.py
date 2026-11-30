@@ -148,3 +148,64 @@ def test_member_add_twice_is_already_member(app, query):
 		assert members.member_add(list_id, "Beezy") == "added"
 	assert query("SELECT UserID, Role FROM ListMembers WHERE ListID = %s ORDER BY UserID",
 		(list_id,)) == [(saul, "Colab"), (beezy, "Colab")]
+
+
+def test_member_set_role_promotes_a_collaborator(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	groceries = add_list(query, "Groceries")
+	homework = add_list(query, "Homework")
+	add_member(query, groceries, henry, "Owner")
+	add_member(query, groceries, saul, "Colab")
+	add_member(query, homework, saul, "Colab")
+	with app.app_context():
+		assert members.member_set_role(groceries, "Saul", ROLES.Owner) == "changed"
+	# Committed, and only in this list: Saul is still a collaborator in Homework.
+	assert query("SELECT ListID, Role FROM ListMembers WHERE UserID = %s ORDER BY ListID",
+		(saul,)) == [(groceries, "Owner"), (homework, "Colab")]
+
+
+def test_member_set_role_demotes_one_of_two_owners(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Owner")
+	with app.app_context():
+		assert members.member_set_role(list_id, "saul", ROLES.Colab) == "changed"
+		assert members.member_role(list_id, saul) == ROLES.Colab
+		assert members.member_role(list_id, henry) == ROLES.Owner
+
+
+def test_member_set_role_keeps_the_last_owner(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Colab")
+	with app.app_context():
+		assert members.member_set_role(list_id, "Henry", ROLES.Colab) == "last_owner"
+		assert members.member_role(list_id, henry) == ROLES.Owner
+
+
+def test_member_set_role_to_the_same_role_is_changed(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Colab")
+	with app.app_context():
+		# Henry stays the only owner, and Saul is already a collaborator.
+		assert members.member_set_role(list_id, "Henry", ROLES.Owner) == "changed"
+		assert members.member_set_role(list_id, "Saul", ROLES.Colab) == "changed"
+		assert members.member_role(list_id, henry) == ROLES.Owner
+		assert members.member_role(list_id, saul) == ROLES.Colab
+
+
+def test_member_set_role_of_an_unknown_name_or_a_non_member(app, query):
+	add_user(query, "Outsider")
+	list_id = add_list(query)
+	with app.app_context():
+		assert members.member_set_role(list_id, "nobody", ROLES.Owner) == "no_such_user"
+		assert members.member_set_role(list_id, "Outsider", ROLES.Owner) == "not_member"
+	assert query("SELECT COUNT(*) FROM ListMembers")[0][0] == 0
