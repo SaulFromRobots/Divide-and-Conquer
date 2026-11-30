@@ -133,16 +133,24 @@ def lists_id_items_id_patch(list_id, item_id):
 		return "Nonexistant list", 404
 	elif members.member_role(list_id, value) is None:
 		return "User does not have access to the requested list", 403
+	elif the_item is None:
+		return "Nonexistant item", 404
 	else:
 		updated_values = {}
 
 		assignee = request.form.get("assignee")
 		if assignee is None:
-			updated_values["assignee"] = None
-		elif members.member_role(list_id, int(assignee)) is None:
-			return "Assignee does not have access to the requested list", 403
-		else:
 			updated_values["assignee"] = the_item["Assignee"]
+		elif assignee == "":
+			updated_values["assignee"] = None
+		else:
+			try:
+				assignee = int(assignee)
+			except ValueError:
+				return "Invalid assignee", 400
+			if members.member_role(list_id, assignee) is None:
+				return "Assignee does not have access to the requested list", 403
+			updated_values["assignee"] = assignee
 
 		state = request.form.get("state")
 		if state:
