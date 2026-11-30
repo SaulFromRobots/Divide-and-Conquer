@@ -149,4 +149,41 @@ def member_remove(list_id, username):
 	Returns "removed", "no_such_user", "not_member", or "last_owner". With
 	"last_owner", nothing changed, because they are the list's only owner.
 	"""
-	raise NotImplementedError
+	user_id = users.user_id_of_name(username)
+	if user_id is None:
+		return "no_such_user"
+	db = get_db()
+	cursor = db.cursor(dictionary=True)
+	try:
+		# Read and lock this list's members, like member_set_role does.
+		cursor.execute(
+			"SELECT UserID, CAST(Role AS UNSIGNED) AS Role FROM ListMembers"
+			" WHERE ListID = %s FOR UPDATE",
+			(list_id,),
+		)
+		roles = {row["UserID"]: ROLES(row["Role"]) for row in cursor.fetchall()}
+		owners = [member_id for member_id, its_role in roles.items() if its_role == ROLES.Owner]
+		if user_id not in roles:
+			db.rollback()
+			return "not_member"
+		if owners == [user_id]:
+			db.rollback()
+			return "last_owner"
+		# The database can't do this part: the user still exists, so the
+		# foreign key's ON DELETE SET NULL never runs. Their tasks in this
+		# list stay, but nobody is assigned to them anymore.
+		cursor.execute(
+			"UPDATE Items SET Assignee = NULL WHERE ListID = %s AND Assignee = %s",
+			(list_id, user_id),
+		)
+		cursor.execute(
+			"DELETE FROM ListMembers WHERE ListID = %s AND UserID = %s",
+			(list_id, user_id),
+		)
+		# One commit for both changes: if anything fails, neither is saved
+		# (CS174-11, slide 41).
+		db.commit()
+	except Exception:
+		db.rollback()
+		raise
+	return "removed"
