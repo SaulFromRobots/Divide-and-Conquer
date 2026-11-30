@@ -97,3 +97,54 @@ def test_members_of_an_empty_or_missing_list(app, query):
 	with app.app_context():
 		assert members.members_of_list(list_id) == {"Owners": [], "Collaborators": []}
 		assert members.members_of_list(999) == {"Owners": [], "Collaborators": []}
+
+
+def test_member_add_adds_a_collaborator(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	with app.app_context():
+		assert members.member_add(list_id, "Saul") == "added"
+	# A new connection still sees the row, so member_add committed it.
+	assert query("SELECT UserID, Role FROM ListMembers WHERE ListID = %s ORDER BY UserID",
+		(list_id,)) == [(henry, "Owner"), (saul, "Colab")]
+
+
+def test_member_add_can_add_an_owner(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	add_member(query, list_id, henry, "Owner")
+	with app.app_context():
+		assert members.member_add(list_id, "Saul", ROLES.Owner) == "added"
+		assert members.member_role(list_id, saul) == ROLES.Owner
+
+
+def test_member_add_ignores_case_in_the_name(app, query):
+	saul = add_user(query, "Saul")
+	list_id = add_list(query)
+	with app.app_context():
+		assert members.member_add(list_id, "SAUL") == "added"
+		assert members.member_role(list_id, saul) == ROLES.Colab
+
+
+def test_member_add_of_an_unknown_name(app, query):
+	list_id = add_list(query)
+	with app.app_context():
+		assert members.member_add(list_id, "nobody") == "no_such_user"
+	assert query("SELECT COUNT(*) FROM ListMembers")[0][0] == 0
+
+
+def test_member_add_twice_is_already_member(app, query):
+	saul = add_user(query, "Saul")
+	beezy = add_user(query, "Beezy")
+	list_id = add_list(query)
+	add_member(query, list_id, saul, "Colab")
+	with app.app_context():
+		# The second add doesn't change Saul's role.
+		assert members.member_add(list_id, "Saul", ROLES.Owner) == "already_member"
+		# The same connection still works after the refused INSERT.
+		assert members.member_add(list_id, "Beezy") == "added"
+	assert query("SELECT UserID, Role FROM ListMembers WHERE ListID = %s ORDER BY UserID",
+		(list_id,)) == [(saul, "Colab"), (beezy, "Colab")]
