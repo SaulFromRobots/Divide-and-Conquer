@@ -42,9 +42,30 @@ def members_of_list(list_id):
 	"""Return a list's members, grouped by role.
 
 	Returns {"Owners": [...], "Collaborators": [...]}, where each user is a
-	dict with the keys ID, Name, and Color.
+	dict with the keys ID, Name, and Color, sorted by ID. Each member is in
+	only one group, because each member has one role (team decision, Nov 28):
+	an owner is under Owners only. A list with no members, or no such list,
+	gives two empty lists.
 	"""
-	raise NotImplementedError
+	cursor = get_db().cursor(dictionary=True)
+	# The join gets each member's name and color from Users (CS174-12,
+	# slide 29). ORDER BY fixes the order, so it's the same every time.
+	cursor.execute(
+		"SELECT Users.ID, Users.Name, Users.Color,"
+		" CAST(ListMembers.Role AS UNSIGNED) AS Role"
+		" FROM ListMembers JOIN Users ON Users.ID = ListMembers.UserID"
+		" WHERE ListMembers.ListID = %s"
+		" ORDER BY Users.ID",
+		(list_id,),
+	)
+	result = {"Owners": [], "Collaborators": []}
+	for row in cursor.fetchall():
+		user = {"ID": row["ID"], "Name": row["Name"], "Color": row["Color"]}
+		if ROLES(row["Role"]) == ROLES.Owner:
+			result["Owners"].append(user)
+		else:
+			result["Collaborators"].append(user)
+	return result
 
 
 def member_add(list_id, username, role=ROLES.Colab):
