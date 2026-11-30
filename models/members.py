@@ -12,7 +12,11 @@ at least one owner.
 """
 from enum import Enum
 
+from mysql.connector import errorcode
+from mysql.connector.errors import IntegrityError
+
 from db import get_db
+from models import users
 
 # The numbers match the order of the Role enum in schema.sql.
 ROLES = Enum("Role", [("Owner",1), ("Colab",2)])
@@ -75,7 +79,27 @@ def member_add(list_id, username, role=ROLES.Colab):
 	Returns "added", "no_such_user", or "already_member". An existing
 	member's role doesn't change here; use member_set_role for that.
 	"""
-	raise NotImplementedError
+	# user_id_of_name ignores case, like logging in (design question 1).
+	user_id = users.user_id_of_name(username)
+	if user_id is None:
+		return "no_such_user"
+	db = get_db()
+	cursor = db.cursor()
+	try:
+		cursor.execute(
+			"INSERT INTO ListMembers (ListID, UserID, Role) VALUES (%s, %s, %s)",
+			(list_id, user_id, role.value),
+		)
+		db.commit()
+	except IntegrityError as error:
+		db.rollback()
+		# The primary key (ListID, UserID) refuses a second row for the same
+		# person, so the database itself finds an existing member
+		# Any other error goes up to the route.
+		if error.errno == errorcode.ER_DUP_ENTRY:
+			return "already_member"
+		raise
+	return "added"
 
 
 def member_set_role(list_id, username, role):
