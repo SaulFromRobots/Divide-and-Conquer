@@ -7,9 +7,9 @@ from models import members
 from models.members import ROLES
 
 
-def add_user(query, name):
+def add_user(query, name, color="000000"):
 	query("INSERT INTO Users (Name, Email, HashedPass, Color) VALUES (%s, %s, %s, %s)",
-		(name, name + "@example.com", "x", "000000"))
+		(name, name + "@example.com", "x", color))
 	return query("SELECT ID FROM Users WHERE Name = %s", (name,))[0][0]
 
 
@@ -57,3 +57,43 @@ def test_member_role_of_a_missing_list_is_none(app, query):
 	henry = add_user(query, "Henry")
 	with app.app_context():
 		assert members.member_role(999, henry) is None
+
+
+def test_members_of_list_groups_people_by_role(app, query):
+	# Henry is under Owners only, not under Collaborators too (team decision,
+	# Nov 28). Each group is sorted by ID, not by name.
+	henry = add_user(query, "Henry", "1f77b4")
+	saul = add_user(query, "Saul", "ff7f0e")
+	beezy = add_user(query, "Beezy", "2ca02c")
+	list_id = add_list(query)
+	add_member(query, list_id, beezy, "Colab")
+	add_member(query, list_id, henry, "Owner")
+	add_member(query, list_id, saul, "Colab")
+	with app.app_context():
+		assert members.members_of_list(list_id) == {
+			"Owners": [{"ID": henry, "Name": "Henry", "Color": "1f77b4"}],
+			"Collaborators": [
+				{"ID": saul, "Name": "Saul", "Color": "ff7f0e"},
+				{"ID": beezy, "Name": "Beezy", "Color": "2ca02c"},
+			],
+		}
+
+
+def test_members_of_list_shows_only_that_list(app, query):
+	henry = add_user(query, "Henry")
+	saul = add_user(query, "Saul")
+	groceries = add_list(query, "Groceries")
+	homework = add_list(query, "Homework")
+	add_member(query, groceries, henry, "Owner")
+	add_member(query, homework, saul, "Owner")
+	with app.app_context():
+		result = members.members_of_list(groceries)
+		assert [user["ID"] for user in result["Owners"]] == [henry]
+		assert result["Collaborators"] == []
+
+
+def test_members_of_an_empty_or_missing_list(app, query):
+	list_id = add_list(query)
+	with app.app_context():
+		assert members.members_of_list(list_id) == {"Owners": [], "Collaborators": []}
+		assert members.members_of_list(999) == {"Owners": [], "Collaborators": []}
