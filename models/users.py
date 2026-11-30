@@ -100,3 +100,9 @@ def users_new(username, email):
 
 	except IntegrityError:
 		return "Username already in use", 400
+
+def users_get(user_id):
+	cursor = get_db().cursor(dictionary=True)
+	cursor.execute("SELECT Name, Email, Color FROM Users WHERE ID = %s", (user_id,))
+	the_user = cursor.fetchone()
+	return the_user

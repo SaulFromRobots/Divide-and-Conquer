@@ -40,3 +40,13 @@ def user_logOut():
 @ensure_args(["username","email"])
 def users_new():
 	return users.users_new(request.form["username"], request.form["email"])
+
+@bp.route("/users/<int:user_id>", methods=["GET"])
+def users_get(user_id):
+	return users.users_get(user_id)
+
+@bp.route("/users/self", methods=["GET"])
+def users_get_self():
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	return users.users_get(value) if worked else (value, 401)
