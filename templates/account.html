@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account · Divide and Conquer</title>
+</head>
+<body>
+    <main>
+        <h1> Your account</h1>
+        <p><a href="/app">Back to my lists</a></p>
+        <p id="message" class="message" role="alert" hidden></p>
+
+        <section>
+            <h2>Your color</h2>
+            <p>Other members see this color next to your name.</p>
+            <form id="color-form">
+                <label for="color">Color</label>
+                <input type="color" id="color" name="color" value="#3366cc">
+                <button type="submit">Save color</button>
+            </form>
+        </section>
+
+        <section>
+            <h2>Log out</h2>
+            <button type="button" id="logout">Log out</button>
+        </section>
+    </main>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/account.js"></script>
+</body>
+</html>
