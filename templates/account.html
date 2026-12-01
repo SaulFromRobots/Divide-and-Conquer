@@ -1,33 +1,30 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Account · Divide and Conquer</title>
-</head>
-<body>
-    <main>
-        <h1> Your account</h1>
-        <p><a href="/app">Back to my lists</a></p>
-        <div class="icon" data-user style="height:100px"></div>
-        <p id="message" class="message" role="alert" hidden></p>
+{% extends "lists_base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<main>
+    <div class="toolbar">
+        <h1>Your account</h1>
+        <div class="icon" data-user style="height:64px"></div>
+    </div>
+    <p id="message" class="message" role="alert" hidden></p>
 
-        <section>
-            <h2>Your color</h2>
-            <p>Other members see this color next to your name.</p>
-            <form id="color-form">
-                <label for="color">Color</label>
+    <section>
+        <h2>Your color</h2>
+        <p class="message">Other members see this color next to your name.</p>
+        <form id="color-form">
+            <label>Color
                 <input type="color" id="color" name="color" value="#3366cc">
-                <button type="submit">Save color</button>
-            </form>
-        </section>
+            </label>
+            <button type="submit">Save color</button>
+        </form>
+    </section>
 
-        <section>
-            <h2>Log out</h2>
-            <button type="button" id="logout">Log out</button>
-        </section>
-    </main>
-    <script src="/static/js/api.js"></script>
-    <script src="/static/js/account.js" type="module"></script>
-</body>
-</html>
+    <section>
+        <h2>Log out</h2>
+        <div class="actions">
+            <button type="button" id="logout" class="danger">Log out</button>
+        </div>
+    </section>
+</main>
+<script type="module" src="/static/js/account.js"></script>
+{% endblock %}
