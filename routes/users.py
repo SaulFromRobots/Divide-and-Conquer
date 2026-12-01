@@ -25,6 +25,22 @@ def user_changeColor():
 	value, worked = users.user_of_token(token)
 	return users.user_changeColor(request.form["color"], value) if worked else (value, 401)
 
+@bp.route("/user/changeUsername", methods=["POST"])
+@ensure_args(["username"])
+def user_changeUsername():
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	return users.user_changeUsername(request.form["username"], value) if worked else (value, 401)
+
+@bp.route("/user/changePassword", methods=["POST"])
+@ensure_args(["password","newPassword"])
+def user_changePassword():
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	if not worked:
+		return value, 401
+	return users.user_changePassword(request.form["password"], request.form["newPassword"], value, token)
+
 @bp.route("/user/logOut", methods=["POST"])
 def user_logOut():
 	token = request.cookies.get("token")
@@ -62,3 +78,15 @@ def users_get_self():
 		return user
 	else:
 		return ("Nonexistant user", 404)
+
+@bp.route("/users/self", methods=["DELETE"])
+def users_delete_self():
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	if not worked:
+		return value, 401
+	message, code = users.user_delete(value)
+	resp = make_response(message, code)
+	if code == 200:
+		resp.delete_cookie("token")
+	return resp
