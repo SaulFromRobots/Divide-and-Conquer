@@ -48,7 +48,7 @@ def users_get(user_id):
 	if not worked:
 		return (value, 401)
 	elif (user := users.users_get(user_id)) is not None:
-		return user
+		return {"Name":user["Name"],"Color":user["Color"]}
 	else:
 		return ("Nonexistant user", 404)
 
