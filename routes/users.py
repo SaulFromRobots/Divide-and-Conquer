@@ -43,10 +43,22 @@ def users_new():
 
 @bp.route("/users/<int:user_id>", methods=["GET"])
 def users_get(user_id):
-	return users.users_get(user_id)
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	if not worked:
+		return (value, 401)
+	elif (user := users.users_get(user_id)) is not None:
+		return user
+	else:
+		return ("Nonexistant user", 404)
 
 @bp.route("/users/self", methods=["GET"])
 def users_get_self():
 	token = request.cookies.get("token")
 	value, worked = users.user_of_token(token)
-	return users.users_get(value) if worked else (value, 401)
+	if not worked:
+		return (value, 401)
+	elif (user := users.users_get(value)) is not None:
+		return user
+	else:
+		return ("Nonexistant user", 404)
