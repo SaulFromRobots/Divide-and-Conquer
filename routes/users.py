@@ -40,3 +40,25 @@ def user_logOut():
 @ensure_args(["username","email"])
 def users_new():
 	return users.users_new(request.form["username"], request.form["email"])
+
+@bp.route("/users/<int:user_id>", methods=["GET"])
+def users_get(user_id):
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	if not worked:
+		return (value, 401)
+	elif (user := users.users_get(user_id)) is not None:
+		return {"Name":user["Name"],"Color":user["Color"]}
+	else:
+		return ("Nonexistant user", 404)
+
+@bp.route("/users/self", methods=["GET"])
+def users_get_self():
+	token = request.cookies.get("token")
+	value, worked = users.user_of_token(token)
+	if not worked:
+		return (value, 401)
+	elif (user := users.users_get(value)) is not None:
+		return user
+	else:
+		return ("Nonexistant user", 404)

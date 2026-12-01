@@ -19,3 +19,6 @@ document.getElementById("logout").addEventListener("click", async () => {
   await apiPost("/user/logOut");
   window.location.href = "/login";
 });
+
+import { renderIcons } from './icon.js';
+renderIcons();
