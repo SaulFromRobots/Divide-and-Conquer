@@ -14,9 +14,9 @@ After loading the demo data (step 5 below), you can log in as:
 
 | Username | Password     | Role in the demo lists      |
 | -------- | ------------ | --------------------------- |
-| Alice    | `demo-alice` | TODO: confirm with seed.sql |
-| Bob      | `demo-bob`   | TODO                        |
-| Carol    | `demo-carol` | TODO                        |
+| Alice    | `demo-alice` | Owner of Groceries; collaborator on Team project |
+| Bob      | `demo-bob`   | Collaborator on Groceries; owner of Team project |
+| Carol    | `demo-carol` | Owner of Team project and Weekend |
 
 These passwords are only for the demo accounts. New accounts get a random 20-character password at sign-up, shown once on the screen.
 
@@ -199,6 +199,7 @@ The tests use a separate database, `dac_test`, which they drop and rebuild from 
 | `test_lists_api.py`, `test_members_api.py`                           | Each list and member route with good input, bad input, and the wrong user   |
 | `test_items_routes.py`, `test_lists_routes.py`                       | The task routes                                                             |
 | `test_demo_flow.py`                                                  | The whole demo: sign up, share a list, assign a task, mark it done, log out |
+| `test_seed.py`                                                       | The demo data and `reset_db.py`                                             |
 | `test_app.py`                                                        | The schema-version check at startup                                         |
 
 ---
@@ -224,8 +225,6 @@ tests/              pytest tests
 
 ## Known limitations
 
-TODO: update this list before submitting, and remove anything that gets fixed.
-
 - No CSRF tokens yet on forms and `fetch()` calls.
 - Sign-up doesn't check the username length or the email format on the server.
 - The color check accepts hex values of the wrong length.
@@ -242,4 +241,4 @@ TODO: update this list before submitting, and remove anything that gets fixed.
 - [pytest](https://docs.pytest.org/): tests
 - [Real Python: Python SQL libraries](https://realpython.com/python-sql-libraries/), cited in `models/users.py`
 - CS 174 lecture slides, cited in code comments as CS174-xx
-- TODO: add any other code, examples, or assets each teammate used
+- Claude (Anthropic): AI assistant Anahi used to help draft route tests and review pull requests
