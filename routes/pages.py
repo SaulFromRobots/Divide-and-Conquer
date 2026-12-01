@@ -12,8 +12,9 @@ def logged_in_user():
 
 @bp.route('/')
 def home():
-	id, logged_in = users.user_of_token(request.cookies.get("token"))
-	return render_template("beta.html", logged_in = logged_in, user_id = id)
+    if logged_in_user() is None:
+        return redirect("/login")
+    return redirect("/app")
 
 @bp.route("/login")
 def login_page():

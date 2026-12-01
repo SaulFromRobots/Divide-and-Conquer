@@ -41,11 +41,14 @@ def test_log_in_sets_a_token_and_goes_home(client):
 	assert "token=" in response.headers["Set-Cookie"]
 
 
-def test_home_page_shows_the_logged_in_user(client):
+def test_home_page_sends_a_logged_in_user_to_their_lists(client):
 	password = sign_up(client).get_data(as_text=True)
 	log_in(client, "alice", password)
-	response = client.get("/")
-	assert b"Logged in as user ID #1" in response.data
+	assert client.get("/").headers["Location"] == "/app"
+
+
+def test_home_page_sends_a_logged_out_user_to_login(client):
+	assert client.get("/").headers["Location"] == "/login"
 
 
 def test_change_color(client, query):
@@ -79,8 +82,7 @@ def test_session_expires_after_30_minutes(client, query):
 	password = sign_up(client).get_data(as_text=True)
 	log_in(client, "alice", password)
 	query("UPDATE Sessions SET LastUsed = NOW() - INTERVAL 31 MINUTE")
-	assert b"Logged in as" not in client.get("/").data
-
+	assert client.get("/").headers["Location"] == "/login"
 
 def test_user_id_of_name_finds_the_user(app, client, query):
 	sign_up(client, "alice", "alice@example.com")
