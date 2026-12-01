@@ -35,12 +35,14 @@ def account_page():
 
 @bp.route("/app")
 def lists_page():
-    if logged_in_user() is None:
+    user_id = logged_in_user()
+    if user_id is None:
         return redirect("/login")
-    return render_template("app.html")
+    return render_template("app.html", user_id=user_id)
 
 @bp.route("/lists/<int:list_id>/app")
 def list_page(list_id):
-    if logged_in_user() is None:
+    user_id = logged_in_user()
+    if user_id is None:
         return redirect("/login")
-    return render_template("list.html", list_id = list_id)
+    return render_template("list.html", list_id=list_id, user_id=user_id)

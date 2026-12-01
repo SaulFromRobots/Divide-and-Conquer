@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} · Divide and Conquer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/lists.css') }}">
+    <script defer src="{{ url_for('static', filename='js/api.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/list-pages.js') }}"></script>
+</head>
+<body>
+    <header>
+        <nav aria-label="Main navigation">
+            <a class="brand" href="/app">Divide and Conquer</a>
+            <a href="/app">My lists</a>
+            <a href="/account">Account</a>
+        </nav>
+    </header>
+    {% block content %}{% endblock %}
+</body>
+</html>

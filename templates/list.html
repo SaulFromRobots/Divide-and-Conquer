@@ -1,15 +1,25 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>List · Divide and Conquer</title>
-</head>
-<body>
-    <!-- PLACEHOLDER: Beezy replaces this file with the real list page.
-     Keep data-list-id: the members section reads the list's ID from it. -->
-    <main id="list-page" data-list-id="{{list_id}}">
-        <h1>List #{{list_id}}</h1>
-        <p>Coming soon. <a href="/app">Back to my lists</a></p>
-    </main>
-</body>
-</html>
+{% extends "lists_base.html" %}
+{% block title %}List{% endblock %}
+{% block content %}
+<main id="list-page" data-list-id="{{list_id}}" data-user-id="{{ user_id }}">
+    <h1 id="list-name">List #{{list_id}}</h1>
+    <p id="list-message" role="status" class="message">Loading list…</p>
+    <section id="tasks-section" aria-labelledby="tasks-heading" hidden>
+        <div class="toolbar">
+            <h2 id="tasks-heading">Tasks</h2>
+            <button type="button" id="add-task" disabled>Add task</button>
+        </div>
+        <p id="task-message" role="status" class="message">Loading tasks…</p>
+        <ul id="tasks" class="cards"></ul>
+    </section>
+    <section id="members-section" aria-labelledby="members-heading" hidden>
+        <h2 id="members-heading">Members</h2>
+        <form id="add-member" hidden>
+            <label>Username <input name="username" required maxlength="256"></label>
+            <button>Add member</button>
+        </form>
+        <p id="member-message" role="status" class="message">Loading members…</p>
+        <ul id="members" class="cards"></ul>
+    </section>
+</main>
+{% endblock %}

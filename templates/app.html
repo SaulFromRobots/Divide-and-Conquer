@@ -1,13 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>My lists · Divide and Conquer</title>
-</head>
-<body>
-    <!-- PLACEHOLDER: Beezy replaces this file with the real My lists page. -->
-    <h1>My lists</h1>
-    <p>Coming soon. <a href="/account">Account</a></p>
-</body>
-</html>
-
+{% extends "lists_base.html" %}
+{% block title %}My lists{% endblock %}
+{% block content %}
+<main id="lists-page" data-user-id="{{ user_id }}">
+    <div class="toolbar">
+        <h1>My lists</h1>
+        <button type="button" id="create-list" disabled>Create list</button>
+    </div>
+    <p id="list-message" role="status" class="message">Loading lists…</p>
+    <ul id="lists" class="cards"></ul>
+</main>
+{% endblock %}
