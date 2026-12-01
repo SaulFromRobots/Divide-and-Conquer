@@ -241,4 +241,3 @@ tests/              pytest tests
 - [pytest](https://docs.pytest.org/): tests
 - [Real Python: Python SQL libraries](https://realpython.com/python-sql-libraries/), cited in `models/users.py`
 - CS 174 lecture slides, cited in code comments as CS174-xx
-- Claude (Anthropic): AI assistant Anahi used to help draft route tests and review pull requests
