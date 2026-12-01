@@ -49,3 +49,10 @@ def test_an_expired_session_counts_as_logged_out(client, query):
 def test_list_page_gets_the_list_id(client):
 	logged_in(client)
 	assert b'data-list-id="42"' in client.get("/lists/42/app").data
+
+def test_login_page_hides_the_password_and_announces_messages(client):
+    page = client.get("/login").get_data(as_text=True)
+    # type="password" shows dots, not the password itself.
+    assert 'type="password" id="password"' in page
+    # role="alert" makes screen readers read the error message out loud.
+    assert 'id="message" class="message" role="alert"' in page
