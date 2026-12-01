@@ -82,8 +82,7 @@ def test_session_expires_after_30_minutes(client, query):
 	password = sign_up(client).get_data(as_text=True)
 	log_in(client, "alice", password)
 	query("UPDATE Sessions SET LastUsed = NOW() - INTERVAL 31 MINUTE")
-	assert b"Logged in as" not in client.get("/").data
-
+	assert client.get("/").headers["Location"] == "/login"
 
 def test_user_id_of_name_finds_the_user(app, client, query):
 	sign_up(client, "alice", "alice@example.com")
