@@ -1,9 +1,11 @@
 import { renderIcons } from './icon.js';
+let deleteLock = true;
 const accountMessage = document.getElementById("message");
 
 [...document.querySelectorAll("form")].map(formElement => {
 	formElement.addEventListener("submit", async (event) => {
 		event.preventDefault();
+		deleteLock = true;
 
 		let infoName = (s=>s.charAt(0).toUpperCase()+s.slice(1))(event.target.id.replace(/-form$/, ""));
 
@@ -23,6 +25,21 @@ const accountMessage = document.getElementById("message");
 document.getElementById("logout").addEventListener("click", async () => {
   await apiPost("/user/logOut");
   window.location.href = "/login";
+});
+
+document.getElementById("delete").addEventListener("click", async () => {
+	if (deleteLock) {
+		showMessage(accountMessage, "Are you sure? If you press 'delete' again then your account will be gone forever.");
+		deleteLock = false;
+	} else {
+		apiDelete("/users/self").then(r => {
+			if (r.ok || r.status === 401) {
+				window.location.href = "/login";
+			} else {
+				showMessage(accountMessage, r.data, false);
+			}
+		});
+	}
 });
 
 apiGet("/users/self").then(e=>{
