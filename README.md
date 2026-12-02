@@ -163,6 +163,11 @@ All routes read form fields (`application/x-www-form-urlencoded`), not JSON. Suc
 | `POST /user/login`                     | Log in; sets the `token` cookie             | Anyone                         |
 | `POST /user/logOut`                    | Log out                                     | Logged in                      |
 | `POST /user/changeColor`               | Change your color                           | Logged in                      |
+| `POST /user/changeUsername`            | Change your username                        | Logged in                      |
+| `POST /user/changePassword`            | Change your password                        | Logged in                      |
+| `GET /users/self`                      | Your name, email, and color                 | Logged in                      |
+| `GET /users/<id>`                      | A user's name and color                     | Logged in                      |
+| `DELETE /users/self`                   | Delete your account                         | Logged in                      |
 | `GET /lists/`                          | Your lists                                  | Logged in                      |
 | `POST /lists/new`                      | Create a list; returns its ID               | Logged in                      |
 | `GET /lists/<id>`                      | One list, with its owners and collaborators | Members                        |
@@ -180,6 +185,8 @@ All routes read form fields (`application/x-www-form-urlencoded`), not JSON. Suc
 | `POST /lists/<id>/members/removeOwner` | Make an owner a collaborator                | Owners                         |
 
 A list always keeps at least one owner.
+
+Changing your password needs your current password (`password`) and the new one (`newPassword`, at least 8 characters), and it logs out your other sessions. Deleting your account also deletes the lists where you're the only member, and your tasks in the other lists become unassigned. It's refused while you're the last owner of a list that has other members.
 
 ---
 
@@ -228,8 +235,8 @@ tests/              pytest tests
 - No CSRF tokens yet on forms and `fetch()` calls.
 - Sign-up doesn't check the username length or the email format on the server.
 - The color check accepts hex values of the wrong length.
-- Users can't change their password, username, or email.
-- Invitations, deleting an account, and an admin console were left out of scope.
+- Users can't change their email.
+- Invitations and an admin console were left out of scope.
 - Errors show as plain text, and there are no custom 404 or 500 pages.
 
 ---
