@@ -237,7 +237,7 @@ async function startListPage() {
                     if (!window.confirm(`${verbs.name_capped} ${person.Name}?`)) return;
                     change(changeStanding, memberMessage,
                         () => apiPost(url + "/members/"+verbs.endpoint, { username: person.Name }),
-                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, refreshMembersAndTasks);
+                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : startListPage);
                 });
                 if (role !== "Owner" || Owners.length > 1) {
 	                row.append(" ", changeStanding);
