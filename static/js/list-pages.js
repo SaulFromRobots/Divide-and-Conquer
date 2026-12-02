@@ -134,6 +134,7 @@ async function startListPage() {
         return;
     }
     let isOwner = detail.data.Owners.includes(userId);
+
     document.querySelector("#list-name").textContent = detail.data.Name || "Untitled list";
     listMessage.hidden = true;
 
@@ -234,7 +235,7 @@ async function startListPage() {
                     if (!window.confirm(`${verbs.name_capped} ${person.Name}?`)) return;
                     change(changeStanding, memberMessage,
                         () => apiPost(url + "/members/"+verbs.endpoint, { username: person.Name }),
-                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : () => {isOwner = false; startListPage();});
+                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : async () => {isOwner = (await apiGet(url)).data.Owners.includes(userId); startListPage();});
                 });
                 if (role !== "Owner" || Owners.length > 1) {
 	                row.append(" ", changeStanding);
