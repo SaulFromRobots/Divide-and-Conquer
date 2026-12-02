@@ -212,6 +212,7 @@ async function startListPage() {
         }
 
         const { Owners, Collaborators } = response.data;
+        const isOwner = Owners.map(o=>o.ID).includes(userId);
         people = [...Owners, ...Collaborators];
 
         memberList.replaceChildren();
@@ -227,6 +228,21 @@ async function startListPage() {
 
             const role = Owners.includes(person) ? "Owner" : "Collaborator";
             row.append(element("span", person.Name + " · " + role));
+
+			if (isOwner) {
+				let changeStanding;
+				let verbs = role === "Owner" ? {name_capped: "Demote", name: "demote", endpoint: "removeOwner"} : {name_capped: "Promote", name: "promote", endpoint: "addOwner"};
+				changeStanding = button(verbs.name_capped+" member", "button"); 
+                changeStanding.addEventListener("click", () => {
+                    if (!window.confirm(`${verbs.name_capped} ${person.Name}?`)) return;
+                    change(changeStanding, memberMessage,
+                        () => apiPost(url + "/members/"+verbs.endpoint, { username: person.Name }),
+                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, refreshMembersAndTasks);
+                });
+                if (role !== "Owner" || Owners.length > 1) {
+	                row.append(" ", changeStanding);
+                }
+			}
 
             if (isOwner && (role !== "Owner" || Owners.length > 1)) {
                 const remove = button("Remove member", "button", "danger");
