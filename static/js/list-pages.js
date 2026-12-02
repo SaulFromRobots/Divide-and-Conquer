@@ -212,7 +212,6 @@ async function startListPage() {
         }
 
         const { Owners, Collaborators } = response.data;
-        const isOwner = Owners.map(o=>o.ID).includes(userId);
         people = [...Owners, ...Collaborators];
 
         memberList.replaceChildren();
