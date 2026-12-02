@@ -1,6 +1,7 @@
 export function renderIcons() {
 	[...document.getElementsByClassName("icon")].map(async iconElement => {
 		iconElement.style.width = iconElement.style.height;
+		iconElement.ariaHidden = "true";
 		iconElement.style.textAlign = "center";
 		iconElement.style.lineHeight = "1.15";
 		iconElement.style.fontWeight = "bold";

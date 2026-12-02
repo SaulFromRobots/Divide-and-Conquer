@@ -1,3 +1,4 @@
+import { renderIcons } from './icon.js';
 const listsPage = document.querySelector("#lists-page");
 const listPage = document.querySelector("#list-page");
 const listMessage = document.querySelector("#list-message");
@@ -123,6 +124,7 @@ async function startListsPage() {
     }
 }
 
+let firstStartListsPageCall = true;
 async function startListPage() {
     const url = "/lists/" + listPage.dataset.listId;
     const userId = Number(listPage.dataset.userId);
@@ -131,7 +133,8 @@ async function startListPage() {
         showFailure(listMessage, detail, "Could not open this list.");
         return;
     }
-    const isOwner = detail.data.Owners.includes(userId);
+    let isOwner = detail.data.Owners.includes(userId);
+
     document.querySelector("#list-name").textContent = detail.data.Name || "Untitled list";
     listMessage.hidden = true;
 
@@ -139,7 +142,6 @@ async function startListPage() {
     const memberMessage = document.querySelector("#member-message");
     const taskList = document.querySelector("#tasks");
     const memberList = document.querySelector("#members");
-    const addTask = document.querySelector("#add-task");
     const memberForm = document.querySelector("#add-member");
     let people = null;
 
@@ -165,12 +167,10 @@ async function startListPage() {
         state.value = task.State;
         field(form, "Status", state, "state");
 
-        const save = button("Save task", "submit");
         const taskUrl = url + "/items/" + task.ID;
-        form.append(save);
-        form.addEventListener("submit", event => {
+        form.addEventListener("change", event => {
             event.preventDefault();
-            change(save, taskMessage, () => apiPatch(taskUrl, form),
+            change(button(""), taskMessage, () => apiPatch(taskUrl, form),
                 "Task saved.", "Could not save the task.", () => loadTasks(task.ID));
         });
         if (isOwner || task.Assignee === userId) {
@@ -209,13 +209,39 @@ async function startListPage() {
             showFailure(memberMessage, response, "Could not load members. Refresh to try again.");
             return;
         }
+
         const { Owners, Collaborators } = response.data;
         people = [...Owners, ...Collaborators];
+
         memberList.replaceChildren();
         people.forEach(person => {
             const row = element("li");
+
+            const icon = document.createElement("div");
+            icon.classList.add("icon");
+            icon.setAttribute("data-user", person.ID);
+            icon.style.height = "16px";
+            icon.style.display = "inline-block";
+            row.append(icon, " ");
+
             const role = Owners.includes(person) ? "Owner" : "Collaborator";
             row.append(element("span", person.Name + " · " + role));
+
+			if (isOwner) {
+				let changeStanding;
+				let verbs = role === "Owner" ? {name_capped: "Demote", name: "demote", endpoint: "removeOwner"} : {name_capped: "Promote", name: "promote", endpoint: "addOwner"};
+				changeStanding = button(verbs.name_capped+" member", "button"); 
+                changeStanding.addEventListener("click", () => {
+                    if (!window.confirm(`${verbs.name_capped} ${person.Name}?`)) return;
+                    change(changeStanding, memberMessage,
+                        () => apiPost(url + "/members/"+verbs.endpoint, { username: person.Name }),
+                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : async () => {isOwner = (await apiGet(url)).data.Owners.includes(userId); startListPage();});
+                });
+                if (role !== "Owner" || Owners.length > 1) {
+	                row.append(" ", changeStanding);
+                }
+			}
+
             if (isOwner && (role !== "Owner" || Owners.length > 1)) {
                 const remove = button("Remove member", "button", "danger");
                 remove.addEventListener("click", () => {
@@ -232,8 +258,11 @@ async function startListPage() {
                 });
                 row.append(" ", remove);
             }
+
             memberList.append(row);
         });
+        renderIcons();
+
         return true;
     }
 
@@ -242,24 +271,29 @@ async function startListPage() {
         await loadTasks();
     }
 
-    memberForm.addEventListener("submit", event => {
-        event.preventDefault();
-        const username = memberForm.elements.username.value.trim();
-        if (!username) {
-            showMessage(memberMessage, "Enter a username.");
-            return;
-        }
-        change(event.submitter, memberMessage,
-            () => apiPost(url + "/members/add", { username }),
-            "Member added.", "Could not add the member.", async () => {
-                memberForm.reset();
-                await refreshMembersAndTasks();
-            });
-    });
 
-    addTask.addEventListener("click", () => change(addTask, taskMessage,
-        () => apiPost(url + "/items/new"), "Task added. Enter its details and select Save task.",
-        "Could not add a task.", loadTasks));
+	if (firstStartListsPageCall) {
+	    memberForm.addEventListener("submit", event => {
+	        event.preventDefault();
+	        const username = memberForm.elements.username.value.trim();
+	        if (!username) {
+	            showMessage(memberMessage, "Enter a username.");
+	            return;
+	        }
+	        change(event.submitter, memberMessage,
+	            () => apiPost(url + "/members/add", { username }),
+	            "Member added.", "Could not add the member.", async () => {
+	                memberForm.reset();
+	                await refreshMembersAndTasks();
+	            });
+	    });
+
+	    const addTask = document.querySelector("#add-task");
+	    addTask.addEventListener("click", () => change(addTask, taskMessage,
+	        () => apiPost(url + "/items/new"), "Task added. Enter its details and select Save task.",
+	        "Could not add a task.", loadTasks));
+	    addTask.disabled = false;
+	}
 
     document.querySelector("#tasks-section").hidden = false;
     document.querySelector("#members-section").hidden = false;
@@ -269,12 +303,13 @@ async function startListPage() {
     }
     const count = await loadTasks();
     if (count === undefined) return;
-    addTask.disabled = false;
-    if (count === 0) {
+    else if (count === 0) {
         taskMessage.textContent = "This list has no tasks yet.";
     } else {
         taskMessage.hidden = true;
     }
+
+    firstStartListsPageCall = false;
 }
 
 if (listsPage) startListsPage();
