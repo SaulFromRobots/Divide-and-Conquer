@@ -109,7 +109,6 @@ async function loadLists(focusId) {
     return response.data.length;
 }
 
-let firstStartListsPageCall = true;
 async function startListsPage() {
     const create = document.querySelector("#create-list");
     create.addEventListener("click", () => change(create, listMessage,
@@ -125,6 +124,7 @@ async function startListsPage() {
     }
 }
 
+let firstStartListsPageCall = true;
 async function startListPage() {
     const url = "/lists/" + listPage.dataset.listId;
     const userId = Number(listPage.dataset.userId);
@@ -272,22 +272,23 @@ async function startListPage() {
         await loadTasks();
     }
 
-    memberForm.addEventListener("submit", event => {
-        event.preventDefault();
-        const username = memberForm.elements.username.value.trim();
-        if (!username) {
-            showMessage(memberMessage, "Enter a username.");
-            return;
-        }
-        change(event.submitter, memberMessage,
-            () => apiPost(url + "/members/add", { username }),
-            "Member added.", "Could not add the member.", async () => {
-                memberForm.reset();
-                await refreshMembersAndTasks();
-            });
-    });
 
 	if (firstStartListsPageCall) {
+	    memberForm.addEventListener("submit", event => {
+	        event.preventDefault();
+	        const username = memberForm.elements.username.value.trim();
+	        if (!username) {
+	            showMessage(memberMessage, "Enter a username.");
+	            return;
+	        }
+	        change(event.submitter, memberMessage,
+	            () => apiPost(url + "/members/add", { username }),
+	            "Member added.", "Could not add the member.", async () => {
+	                memberForm.reset();
+	                await refreshMembersAndTasks();
+	            });
+	    });
+
 	    const addTask = document.querySelector("#add-task");
 	    addTask.addEventListener("click", () => change(addTask, taskMessage,
 	        () => apiPost(url + "/items/new"), "Task added. Enter its details and select Save task.",
