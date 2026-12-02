@@ -1,3 +1,4 @@
+import { renderIcons } from './icon.js';
 const listsPage = document.querySelector("#lists-page");
 const listPage = document.querySelector("#list-page");
 const listMessage = document.querySelector("#list-message");
@@ -209,13 +210,24 @@ async function startListPage() {
             showFailure(memberMessage, response, "Could not load members. Refresh to try again.");
             return;
         }
+
         const { Owners, Collaborators } = response.data;
         people = [...Owners, ...Collaborators];
+
         memberList.replaceChildren();
         people.forEach(person => {
             const row = element("li");
+
+            const icon = document.createElement("div");
+            icon.classList.add("icon");
+            icon.setAttribute("data-user", person.ID);
+            icon.style.height = "16px";
+            icon.style.display = "inline-block";
+            row.append(icon, " ");
+
             const role = Owners.includes(person) ? "Owner" : "Collaborator";
             row.append(element("span", person.Name + " · " + role));
+
             if (isOwner && (role !== "Owner" || Owners.length > 1)) {
                 const remove = button("Remove member", "button", "danger");
                 remove.addEventListener("click", () => {
@@ -232,8 +244,11 @@ async function startListPage() {
                 });
                 row.append(" ", remove);
             }
+
             memberList.append(row);
         });
+        renderIcons();
+
         return true;
     }
 
