@@ -133,7 +133,7 @@ async function startListPage() {
         showFailure(listMessage, detail, "Could not open this list.");
         return;
     }
-    const isOwner = detail.data.Owners.includes(userId);
+    let isOwner = detail.data.Owners.includes(userId);
     document.querySelector("#list-name").textContent = detail.data.Name || "Untitled list";
     listMessage.hidden = true;
 
@@ -234,7 +234,7 @@ async function startListPage() {
                     if (!window.confirm(`${verbs.name_capped} ${person.Name}?`)) return;
                     change(changeStanding, memberMessage,
                         () => apiPost(url + "/members/"+verbs.endpoint, { username: person.Name }),
-                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : startListPage);
+                        `${person.Name} ${verbs.name}d.`, `Could not ${verbs.name} the member.`, person.ID !== userId ? refreshMembersAndTasks : () => {isOwner = false; startListPage();});
                 });
                 if (role !== "Owner" || Owners.length > 1) {
 	                row.append(" ", changeStanding);
