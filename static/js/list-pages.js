@@ -109,6 +109,7 @@ async function loadLists(focusId) {
     return response.data.length;
 }
 
+let firstStartListsPageCall = true;
 async function startListsPage() {
     const create = document.querySelector("#create-list");
     create.addEventListener("click", () => change(create, listMessage,
@@ -140,7 +141,6 @@ async function startListPage() {
     const memberMessage = document.querySelector("#member-message");
     const taskList = document.querySelector("#tasks");
     const memberList = document.querySelector("#members");
-    const addTask = document.querySelector("#add-task");
     const memberForm = document.querySelector("#add-member");
     let people = null;
 
@@ -287,9 +287,13 @@ async function startListPage() {
             });
     });
 
-    addTask.addEventListener("click", () => change(addTask, taskMessage,
-        () => apiPost(url + "/items/new"), "Task added. Enter its details and select Save task.",
-        "Could not add a task.", loadTasks));
+	if (firstStartListsPageCall) {
+	    const addTask = document.querySelector("#add-task");
+	    addTask.addEventListener("click", () => change(addTask, taskMessage,
+	        () => apiPost(url + "/items/new"), "Task added. Enter its details and select Save task.",
+	        "Could not add a task.", loadTasks));
+	    addTask.disabled = false;
+	}
 
     document.querySelector("#tasks-section").hidden = false;
     document.querySelector("#members-section").hidden = false;
@@ -299,12 +303,13 @@ async function startListPage() {
     }
     const count = await loadTasks();
     if (count === undefined) return;
-    addTask.disabled = false;
-    if (count === 0) {
+    else if (count === 0) {
         taskMessage.textContent = "This list has no tasks yet.";
     } else {
         taskMessage.hidden = true;
     }
+
+    firstStartListsPageCall = false;
 }
 
 if (listsPage) startListsPage();
