@@ -166,12 +166,10 @@ async function startListPage() {
         state.value = task.State;
         field(form, "Status", state, "state");
 
-        const save = button("Save task", "submit");
         const taskUrl = url + "/items/" + task.ID;
-        form.append(save);
-        form.addEventListener("submit", event => {
+        form.addEventListener("change", event => {
             event.preventDefault();
-            change(save, taskMessage, () => apiPatch(taskUrl, form),
+            change(button(""), taskMessage, () => apiPatch(taskUrl, form),
                 "Task saved.", "Could not save the task.", () => loadTasks(task.ID));
         });
         if (isOwner || task.Assignee === userId) {
