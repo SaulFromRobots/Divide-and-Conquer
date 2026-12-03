@@ -9,13 +9,22 @@
     <p id="message" class="message" role="alert" hidden></p>
 
     <section>
-        <h2>Your color</h2>
-        <p class="message">Other members see this color next to your name.</p>
+        <h2>Account Settings</h2>
+        <form id="username-form">
+            <label>Username</label>
+            <input type="text" id="username" name="username">
+            <button type="submit">Save username</button>
+        </form>
         <form id="color-form">
-            <label>Color
-                <input type="color" id="color" name="color" value="#3366cc">
-            </label>
+            <label>Color</label>
+            <input type="color" id="color" name="color">
             <button type="submit">Save color</button>
+        </form>
+        <form id="password-form">
+            <label>Password</label>
+            <input type="password" id="password" name="password" placeholder="Current password">
+            <input type="password" id="newPassword" name="newPassword" placeholder="New password">
+            <button type="submit">Save password</button>
         </form>
     </section>
 
@@ -23,6 +32,12 @@
         <h2>Log out</h2>
         <div class="actions">
             <button type="button" id="logout" class="danger">Log out</button>
+        </div>
+    </section>
+    <section>
+        <h2>Delete account</h2>
+        <div class="actions">
+            <button type="button" id="delete" class="danger">Delete</button>
         </div>
     </section>
 </main>
