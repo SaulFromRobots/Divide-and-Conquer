@@ -8,22 +8,28 @@
     </div>
     <p id="message" class="message" role="alert" hidden></p>
 
-    <section>
-        <h2>Account Settings</h2>
+        <section>
+        <h2>Account settings</h2>
         <form id="username-form">
-            <label>Username</label>
-            <input type="text" id="username" name="username">
+            <label class="grow">Username
+                <input type="text" id="username" name="username" autocomplete="username" required>
+            </label>
             <button type="submit">Save username</button>
         </form>
         <form id="color-form">
-            <label>Color</label>
-            <input type="color" id="color" name="color">
+            <label>Color
+                <input type="color" id="color" name="color">
+            </label>
             <button type="submit">Save color</button>
         </form>
+        <p class="message">Other members see your color next to your name.</p>
         <form id="password-form">
-            <label>Password</label>
-            <input type="password" id="password" name="password" placeholder="Current password">
-            <input type="password" id="newPassword" name="newPassword" placeholder="New password">
+            <label class="grow">Current password
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </label>
+            <label class="grow">New password
+                <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" required>
+            </label>
             <button type="submit">Save password</button>
         </form>
     </section>
