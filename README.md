@@ -12,11 +12,11 @@ A shared to-do list web app for groups, like students on a team project or open 
 
 After loading the demo data (step 5 below), you can log in as:
 
-| Username | Password     | Role in the demo lists      |
-| -------- | ------------ | --------------------------- |
+| Username | Password     | Role in the demo lists                           |
+| -------- | ------------ | ------------------------------------------------ |
 | Alice    | `demo-alice` | Owner of Groceries; collaborator on Team project |
 | Bob      | `demo-bob`   | Collaborator on Groceries; owner of Team project |
-| Carol    | `demo-carol` | Owner of Team project and Weekend |
+| Carol    | `demo-carol` | Owner of Team project and Weekend                |
 
 These passwords are only for the demo accounts. New accounts get a random 20-character password at sign-up, shown once on the screen.
 
@@ -136,7 +136,7 @@ The app checks the database's schema version when it starts. If it stops with "s
 3. **Create a list**, then rename or delete it.
 4. **Open a list** to add tasks, edit their text, assign them to a member, change their state, and remove them.
 5. **Share the list.** In the Members section, an owner adds other users by username and removes them.
-6. **Account** (`/account`): change your color, or log out.
+6. **Account** (`/account`): change your username, color, or password; log out; or delete your account.
 
 Sessions end after 30 minutes without use.
 
@@ -146,12 +146,12 @@ Sessions end after 30 minutes without use.
 
 ### Pages
 
-| URL                 | Page                        | Login needed                      |
-| ------------------- | --------------------------- | --------------------------------- |
-| `/login`, `/signup` | Log in, sign up             | No (logged-in users go to `/app`) |
-| `/app`              | My lists                    | Yes                               |
-| `/lists/<id>/app`   | One list: tasks and members | Yes                               |
-| `/account`          | Color and log out           | Yes                               |
+| URL                 | Page                                                   | Login needed                      |
+| ------------------- | ------------------------------------------------------ | --------------------------------- |
+| `/login`, `/signup` | Log in, sign up                                        | No (logged-in users go to `/app`) |
+| `/app`              | My lists                                               | Yes                               |
+| `/lists/<id>/app`   | One list: tasks and members                            | Yes                               |
+| `/account`          | Username, color, password, delete account, and log out | Yes                               |
 
 ### API
 
